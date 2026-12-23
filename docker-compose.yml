@@ -1,0 +1,16 @@
+services:
+  meeko:
+    build: .
+    image: meeko3d:latest
+    pull_policy: build            # built from this repo, never downloaded; also rebuilds after each update
+    container_name: meeko3d
+    restart: unless-stopped
+    ports:
+      - "${MEEKO_PORT:-8097}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/index.html"]
+      interval: 60s
+      start_interval: 1s          # quick checks while starting, so start.bat can open the browser promptly
+      timeout: 5s
+      retries: 3
+      start_period: 10s

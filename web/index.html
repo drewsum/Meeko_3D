@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#1b1a1c"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><title>Meeko</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><path d='M4 3l7 6h10l7-6v16a12 10 0 01-24 0z' fill='%231b1a1c'/><circle cx='11' cy='17' r='3' fill='%23b9c96f'/><circle cx='21' cy='17' r='3' fill='%23b9c96f'/></svg>">
+<style>
+  :root { --cream: #f5f1e9; --ink: #1b1a1c; }
+  * { box-sizing: border-box; } html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ink); color: var(--cream); font: 500 15px/1.45 "Avenir Next", Avenir, "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+  canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 1.1s; } .ready canvas { opacity: 1; }
+  #title { position: fixed; inset: 0; display: grid; align-content: end; padding: clamp(24px, 5vw, 64px); gap: 20px; background: linear-gradient(to top, #121113e0, #12111300 62%); transition: opacity .5s, visibility .5s; } .playing #title { opacity: 0; visibility: hidden; }
+  h1 { margin: 0; font-weight: 700; font-size: clamp(64px, 13vw, 168px); line-height: .84; letter-spacing: -.055em; }
+  dl { display: flex; flex-wrap: wrap; gap: 8px 26px; margin: 0; } dl div { display: flex; gap: 9px; align-items: center; } dt { display: flex; gap: 4px; } dd { margin: 0; opacity: .86; }
+  kbd { font: 600 12.5px/1 inherit; font-family: inherit; min-width: 25px; padding: 6px 7px; text-align: center; border-radius: 6px; background: #f5f1e9; color: var(--ink); }
+  button { justify-self: start; font: 600 17px/1 inherit; font-family: inherit; padding: 15px 26px; border: 0; border-radius: 10px; background: #b9c96f; color: #1d2210; cursor: pointer; visibility: hidden; } .ready button { visibility: visible; } button:hover { background: #cddb8b; } button:focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+  #load { width: min(320px, 70vw); height: 3px; background: #ffffff2b; overflow: hidden; } #bar { height: 100%; background: #b9c96f; transform: scaleX(0); transform-origin: left; transition: transform .2s; } .ready #load { display: none; } #status:empty { display: none; }
+  #hud { position: fixed; left: 50%; bottom: 34px; transform: translateX(-50%); display: flex; gap: 20px; opacity: 0; transition: opacity .3s; pointer-events: none; text-shadow: 0 1px 7px #000a; } .playing #hud { opacity: 1; } .nohud #hud, .nohud #resume { display: none; } #hud div { display: flex; align-items: center; gap: 9px; } #hud div[hidden] { display: none; }
+  #resume { position: fixed; top: 22px; left: 50%; transform: translateX(-50%); display: none; padding: 9px 15px; border-radius: 8px; background: #121113c9; pointer-events: none; } .playing.free #resume { display: block; }
+  body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; } canvas { touch-action: none; }
+  #title { padding-bottom: max(clamp(24px, 5vw, 64px), env(safe-area-inset-bottom)); }
+  .thumbs, .touch .keys, .touch .mouseonly { display: none !important; } .touch .thumbs { display: flex !important; } .thumbs b { font-weight: 700; }
+  #opts { position: fixed; z-index: 3; top: calc(max(16px, env(safe-area-inset-top)) + 54px); right: max(16px, env(safe-area-inset-right)); display: none; gap: 14px; padding: 16px 18px; border-radius: 12px; background: #121113e6; } .opts #opts { display: grid; }
+  #opts label { display: flex; align-items: center; gap: 12px; cursor: pointer; } #opts input { accent-color: #b9c96f; margin: 0; } #opts input[type=range] { width: 150px; height: 24px; } #opts input[type=checkbox] { width: 19px; height: 19px; }
+  #gear { position: fixed; z-index: 3; top: max(16px, env(safe-area-inset-top)); right: max(16px, env(safe-area-inset-right)); padding: 13px 16px; font-size: 14px; background: #121113b3; color: var(--cream); visibility: visible; } #gear:hover { background: #333136; } .playing:not(.free):not(.touch) #gear { display: none; }
+  #toast { position: fixed; z-index: 2; top: 22px; left: 50%; transform: translateX(-50%); padding: 10px 16px; border-radius: 8px; background: #121113e0; opacity: 0; transition: opacity .3s; pointer-events: none; } #toast.on { opacity: 1; }
+  .playing.drag #resume, .playing.touch #resume, .playing.opts #resume, .playing:has(#toast.on) #resume { display: none; } #resume.lost { display: block !important; pointer-events: auto; z-index: 4; } .drag.playing #view { cursor: grab; } .drag.playing #view:active { cursor: grabbing; }
+  .touch #hud { display: none; } #stick, #pad { display: none; }
+  .touch.playing #stick.on { display: block; position: fixed; width: 116px; height: 116px; margin: -58px 0 0 -58px; border-radius: 50%; background: #f5f1e91f; border: 2px solid #f5f1e966; pointer-events: none; } #stick.run { border-color: #b9c96f !important; } #knob { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: #f5f1e9d0; } .run #knob { background: #b9c96f; }
+  .touch.playing #pad { display: grid; grid-template-columns: auto auto; justify-items: end; align-items: end; gap: 12px; position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(24px, calc(env(safe-area-inset-bottom) + 10px)); pointer-events: none; }
+  #pad button { visibility: visible; pointer-events: auto; touch-action: none; justify-self: end; min-width: 68px; height: 68px; padding: 0 14px; border-radius: 34px; font-size: 15px; background: #121113a6; color: var(--cream); } #pad button:active { background: #f5f1e9; color: var(--ink); } #pad button[hidden] { display: none; } #pad #bAct { grid-column: 1 / -1; background: #f5f1e9; color: var(--ink); height: 52px; } #pad #bRest { grid-column: 1; min-width: 100px; } #pad #bJump { grid-column: 2; grid-row: 2 / span 2; width: 92px; height: 92px; border-radius: 50%; font-size: 17px; } #pad #bJump.lit { background: #b9c96f; color: #1d2210; }
+</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","./cat.js":"./cat.js?v=dev","./rig.js":"./rig.js?v=dev","./world.js":"./world.js?v=dev","./sound.js":"./sound.js?v=dev"}}</script>
+</head>
+<body>
+<script>if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');</script>
+<canvas id="view" aria-label="A 3D living room with Meeko the cat"></canvas>
+<main id="title"><h1>Meeko</h1>
+  <dl class="keys"><div><dt><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd></dt><dd>walk</dd></div><div><dt><kbd>Shift</kbd></dt><dd>run</dd></div><div><dt><kbd>Mouse</kbd></dt><dd>look around, scroll to zoom</dd></div><div><dt><kbd>Space</kbd></dt><dd>jump to the ring</dd></div><div><dt><kbd>E</kbd></dt><dd>meow</dd></div><div><dt><kbd>F</kbd></dt><dd>bat, scratch, eat</dd></div><div><dt><kbd>C</kbd></dt><dd>sit, loaf, flop</dd></div><div><dt><kbd>M</kbd></dt><dd>mute</dd></div><div><dt><kbd>H</kbd></dt><dd>hide hints</dd></div><div><dt><kbd>V</kbd></dt><dd>drag to look, for Remote Desktop</dd></div></dl>
+  <dl class="thumbs"><div><b>Left thumb</b><span>walk, push further to run</span></div><div><b>Right thumb</b><span>look around, pinch to zoom</span></div></dl>
+  <p id="status" role="status" style="margin:0">Waking Meeko up</p><div id="load"><div id="bar"></div></div><button id="play">Start</button></main>
+<div id="hud"><div id="hop" hidden><kbd>Space</kbd><span>Jump</span></div><div id="ctx" hidden><kbd>F</kbd><span></span></div></div><div id="stick"><div id="knob"></div></div>
+<div id="pad"><button id="bAct" hidden></button><button id="bMeow">Meow</button><button id="bRest">Sit</button><button id="bJump">Jump</button></div>
+<button id="gear" type="button">Options</button><div id="opts"><label>Look speed <input id="speed" type="range" min="0.2" max="3" step="0.05"></label><label class="mouseonly"><input id="drag" type="checkbox">Drag to look (for Remote Desktop)</label></div><div id="toast" role="status"></div><div id="resume">Click to look around again</div>
+<script type="module" src="./main.js?v=dev"></script>
+</body>
+</html>
