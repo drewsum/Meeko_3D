@@ -1,5 +1,7 @@
 # Meeko
 
+![Meeko, a black and white cat with green eyes, sitting on a patterned rug and looking at the camera](docs/meeko.jpg)
+
 Play as Meeko, a small black and white cat with green eyes, in a sunlit living room. The game runs in your browser.
 
 ## Play it on Windows

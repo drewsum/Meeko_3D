@@ -3,3 +3,4 @@ pipeline
 __pycache__
 *.md
 *.bat
+docs
